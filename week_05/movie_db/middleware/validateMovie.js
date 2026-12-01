@@ -1,38 +1,20 @@
-export const validateMovie = (partial = false) => (req, res, next) => {
-    const body = req.body ?? {}; // Express 5: req.body is undefined if no body was sent
-    const errors = [];
-    const maxYear = new Date().getFullYear();
+export const validateMovie = (schema) => (req, res, next) => {
+    // Express 5: req.body is undefined when no body was sent
+    const { error, value } = schema.validate(req.body ?? {}, {
+        abortEarly: false   // 3. collect ALL errors, not just the first
+    });
 
-    if (!partial && body.title === undefined)
-        errors.push("title is required");
-    if (body.title !== undefined &&
-        (typeof body.title !== "string" || body.title.trim() === ""))
-        errors.push("title must be a non-empty string");
-
-    if (!partial && body.director === undefined)
-        errors.push("director is required");
-    if (body.director !== undefined &&
-        (typeof body.director !== "string" || body.director.trim() === ""))
-        errors.push("director must be a non-empty string");
-
-    if (!partial && body.year === undefined)
-        errors.push("year is required");
-    if (body.year !== undefined &&
-        (!Number.isInteger(body.year) || body.year < 1888 || body.year > maxYear))
-        errors.push(`year must be an integer between 1888 and ${maxYear}`);
-
-    if (partial && !["title", "director", "year"].some((f) => body[f] !== undefined))
-        errors.push("provide at least one field: title, director or year");
-
-    if (errors.length > 0) {
+    // 4. fail with 400
+    if (error) {
         return res.status(400).json({
             error: {
                 code: "VALIDATION_ERROR",
                 message: "Movie data is invalid",
-                details: errors
+                details: error.details.map((d) => d.message)
             }
         });
     }
 
-    next();
+    req.body = value;   // 5. store the cleaned, normalized copy (trimmed strings, converted numbers)
+    next();             // 6. continue to the controller
 };

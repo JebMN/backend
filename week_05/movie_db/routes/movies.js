@@ -11,13 +11,14 @@ import {
 import { validateId } from "../middleware/validateId.js";
 import { validateMovie } from "../middleware/validateMovie.js";
 import { validateMovieQuery } from "../middleware/validateMovieQuery.js";
+import { movieCreateSchema, movieUpdateSchema } from "../validation/movieValidation.js";
 
 const movieRouter = Router();
 movieRouter.get("/", validateMovieQuery, getMovies);
 movieRouter.get("/:id", validateId, getMovieById);
-movieRouter.post("/", validateMovie(false), addMovie);
-movieRouter.put("/:id", validateId, validateMovie(false), replaceMovie);
-movieRouter.patch("/:id", validateId, validateMovie(true), updateMovie);
+movieRouter.post("/", validateMovie(movieCreateSchema), addMovie);
+movieRouter.put("/:id", validateId, validateMovie(movieUpdateSchema), replaceMovie);
+movieRouter.patch("/:id", validateId, validateMovie(movieUpdateSchema), updateMovie);
 movieRouter.delete("/:id", validateId, deleteMovie);
 
 export default movieRouter; 
